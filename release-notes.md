@@ -1,27 +1,40 @@
-# Release Notes -- v0.20.0
+# Release Notes -- v0.21.0
 
-> Released: 2026-12-09
+> Released: 2026-12-10
 
-FTreeKG 0.20.0 no longer ships a KGRAG adapter and no longer has an
-`adapter` extra. kg-rag federates FTreeKG through its own adapter, which
-imports this package, so the copy here was never used. FTreeKG now depends
-on kg-rag in no form.
+FTreeKG 0.21.0 keeps the kg_utils contract, so kg-rag can serve a filesystem
+tree through its generic adapter, and `FileTreeKG` can share an embedding
+model the caller already holds. The old result keys stay.
 
 ## What changed
 
-**The adapter copy is gone.** `ftree_kg.adapter` and the `adapter` extra are
-removed. A filesystem KG registered with KGRAG is served exactly as before,
-by kg-rag's own adapter.
+**Relevance on every node, and `min_score`.** Each node from `query()` and
+`pack()` carries `relevance`: `semantic` is the cosine of the seed the node
+came from, and `score` is that cosine divided by the best seed's. `query()`
+and `pack()` take `min_score`, which drops seeds whose cosine is below it and
+the nodes reached from them. A hit from the lexical fallback has no cosine,
+so its `semantic` is 0.0.
 
-**Dependencies.** The lock carries filelock 4.4.2, which clears 30 Dependabot
-alerts, and kgmodule-utils 0.34.0, which keeps sentence-transformers below 6.
+**A pack node carries its snippet.** Each node `pack()` returns has its
+metadata block as `snippet`, with no line span. `pack()` takes `k`,
+`context` and `min_score` by name; `context` has no effect on a metadata
+block. The MCP `pack` tool shows each node's relevance.
+
+**`FileTreeKG` takes `embedder=`.** Given a `kg_utils.embedder.Embedder`, it
+embeds queries and builds with it and loads no model of its own. Without
+one, it loads the default model once and keeps it. Before, `query()` loaded
+the model again on every call.
+
+**Docs.** The README, guide, CLI reference and pipeline document describe
+all of the above. Two examples that no longer ran are corrected: the README
+read `stats['total_nodes']`, and the guide imported from `filetreekg`.
+
+**Dependencies.** FTreeKG requires kgmodule-utils 0.35.0.
 
 ## Upgrading
 
-Drop `[adapter]` from any `pip install 'ftree-kg[adapter]'`; pip warns about
-an unknown extra and installs the core package. Code that imported
-`ftree_kg.adapter` should use kg-rag (`kg_rag.adapters.make_adapter`). No
-rebuild is needed.
+No rebuild is needed. Code that reads `node_id`, `score`, `source_path` or
+`SnippetPack.snippets` keeps working.
 
 ---
 
