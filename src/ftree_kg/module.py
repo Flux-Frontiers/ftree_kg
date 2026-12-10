@@ -14,7 +14,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from kg_utils.pipeline import KGModule
 from kg_utils.specs import BuildStats, EdgeSpec, NodeSpec, QueryResult, SnippetPack
@@ -29,6 +29,9 @@ from ftree_kg.metadata import (
     metadata_prose,
     temporal_keys,
 )
+
+if TYPE_CHECKING:
+    from kg_utils.embedder import Embedder
 
 # Metadata columns carried alongside each vector in the sqlite-vec store.
 # ``text`` is included beyond the kg_utils default because _semantic_query
@@ -213,6 +216,7 @@ def _node_dict(row: tuple[Any, ...]) -> dict[str, Any]:
         "name": name,
         "qualname": qualname,
         "source_path": source_path,
+        "module_path": source_path,
         "docstring": docstring,
         "size_bytes": size_bytes,
         "metadata": _decode_metadata(metadata),
@@ -294,6 +298,8 @@ class FileTreeKG(KGModule):
         An empty set means "no restriction", which is not the same as ``None``.
     :param exclude_dirs: Directory names to skip at every depth. ``None`` (the
         default) loads ``[tool.filetreekg].exclude`` from ``pyproject.toml``.
+    :param embedder: An embedder the caller already holds; ``None`` loads the
+        default model on first use.
     """
 
     _default_dir = ".filetreekg"
@@ -306,6 +312,7 @@ class FileTreeKG(KGModule):
         config: dict[str, Any] | None = None,
         include_dirs: set[str] | None = None,
         exclude_dirs: set[str] | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         repo_root = Path(repo_root).resolve()
         db_path = Path(db_path) if db_path else repo_root / ".filetreekg" / "graph.sqlite"
@@ -313,6 +320,7 @@ class FileTreeKG(KGModule):
             repo_root=repo_root,
             db_path=db_path,
             vector_backend="sqlite-vec",
+            embedder=embedder,
         )
         if vectors_path is not None:
             self.vectors_path = Path(vectors_path)
@@ -515,9 +523,9 @@ class FileTreeKG(KGModule):
         """Embed every node into the sqlite-vec store at ``self.vectors_path``.
 
         Builds a canonical text document per node (kind, name, qualname, source
-        path, docstring, keywords derived from path components), embeds it via
-        :func:`kg_utils.embedder.get_embedder`, and upserts ``(id, kind, name,
-        qualname, module_path, text, vector)`` rows into the sqlite-vec store.
+        path, docstring, keywords derived from path components), embeds it with
+        :attr:`embedder`, and upserts ``(id, kind, name, qualname, module_path,
+        text, vector)`` rows into the sqlite-vec store.
 
         ``text`` is carried as an extra metadata column because
         :meth:`_semantic_query` surfaces it as the result's ``docstring`` — a
@@ -538,7 +546,6 @@ class FileTreeKG(KGModule):
         if self.vectors_path is None:
             return None, None
         try:
-            from kg_utils.embedder import get_embedder  # pylint: disable=import-outside-toplevel
             from kg_utils.vector_backend import (  # pylint: disable=import-outside-toplevel
                 SqliteVecBackend,
             )
@@ -561,7 +568,7 @@ class FileTreeKG(KGModule):
             return None, None
 
         try:
-            embedder = get_embedder()
+            embedder = self.embedder
         except Exception as exc:  # pylint: disable=broad-exception-caught # pragma: no cover
             import sys  # pylint: disable=import-outside-toplevel
 
@@ -729,7 +736,7 @@ class FileTreeKG(KGModule):
                 nodes.append(far)
         return {"node": node, "edges": edges, "nodes": nodes}
 
-    def query(self, q: str, k: int = 8, **kwargs: Any) -> QueryResult:
+    def query(self, q: str, k: int = 8, min_score: float = 0.0, **kwargs: Any) -> QueryResult:
         """Semantic query against the sqlite-vec vector index, with LIKE fallback.
 
         Vector-seeds via the kg_utils embedder against the sqlite-vec store and
@@ -741,8 +748,15 @@ class FileTreeKG(KGModule):
         With ``hop`` above 0 the seeds are expanded through the graph's edges
         (CONTAINS for a tree), so a matched directory brings its entries.
 
+        Each node carries ``relevance`` (the kg_utils contract): ``semantic`` is
+        the cosine of the seed it came from, ``score`` that divided by the best
+        seed's, so the top hit reads 1.0. A lexical-fallback hit has no cosine,
+        so its ``semantic`` is 0.0.
+
         :param q: Query string.
         :param k: Maximum number of seeds.
+        :param min_score: Drop seeds whose cosine is below this; nodes reached
+            from them go too.
         :param hop: Graph hops to expand from the seeds (0-5, default 0).
         :param rels: Relation types to follow when expanding; ``None`` for all.
         :param max_nodes: Most nodes to return; ``None`` for no cap.
@@ -756,6 +770,9 @@ class FileTreeKG(KGModule):
         nodes = self._semantic_query(q, k)
         if not nodes:
             nodes = self._lexical_query(q, k)
+            for n in nodes:
+                n["relevance"] = {"semantic": 0.0, "score": 1.0, "hop": 0}
+        nodes = [n for n in nodes if n["relevance"]["semantic"] >= min_score]
         seeds = len(nodes)
         edges: list[dict[str, Any]] = []
         if hop:
@@ -784,14 +801,16 @@ class FileTreeKG(KGModule):
         :param seeds: Seed node dicts, kept first and in order.
         :param hop: Number of hops.
         :param rels: Relation types to follow; ``None`` for all.
-        :return: ``(nodes, edges)``; reached nodes carry ``score`` 0.0 and the
-                 ``hop`` they were reached at.
+        :return: ``(nodes, edges)``; reached nodes carry ``score`` 0.0, the
+                 ``hop`` they were reached at, and the ``relevance`` of the seed
+                 they were reached from.
         """
         nodes = list(seeds)
         seen = {n["id"] for n in nodes}
         edges: list[dict[str, Any]] = []
         edge_keys: set[tuple[str, str, str]] = set()
         frontier = [n["id"] for n in nodes]
+        via = {n["id"]: n["relevance"] for n in nodes}
         for depth in range(1, hop + 1):
             reached: list[str] = []
             for nid in frontier:
@@ -806,7 +825,9 @@ class FileTreeKG(KGModule):
                 for far in near["nodes"]:
                     if far["id"] not in seen:
                         seen.add(far["id"])
-                        nodes.append({**far, "score": 0.0, "hop": depth})
+                        relevance = {**via[nid], "hop": depth}
+                        via[far["id"]] = relevance
+                        nodes.append({**far, "score": 0.0, "hop": depth, "relevance": relevance})
                         reached.append(far["id"])
             frontier = reached
         return nodes, edges
@@ -816,13 +837,11 @@ class FileTreeKG(KGModule):
         if self.vectors_path is None or not Path(self.vectors_path).exists():
             return []
         try:
-            from kg_utils.embedder import get_embedder  # pylint: disable=import-outside-toplevel
             from kg_utils.vector_backend import (  # pylint: disable=import-outside-toplevel
                 SqliteVecBackend,
             )
 
-            embedder = get_embedder()
-            vec = embedder.embed_query(q)
+            vec = self.embedder.embed_query(q)
             backend = SqliteVecBackend(self.vectors_path, dim=len(vec), meta_columns=_META_COLUMNS)
             backend.open()
             try:
@@ -833,6 +852,7 @@ class FileTreeKG(KGModule):
             return []
 
         nodes: list[dict[str, Any]] = []
+        best = max((1.0 - float(r.get("_distance", 0.0)) for r in rows), default=0.0)
         for r in rows:
             # sqlite-vec reports cosine distance (1 - cosine_similarity), so the
             # similarity is 1 - d.  The previous LanceDB table was created
@@ -852,8 +872,14 @@ class FileTreeKG(KGModule):
                     "name": r.get("name", ""),
                     "qualname": r.get("qualname", ""),
                     "source_path": r.get("module_path", ""),
+                    "module_path": r.get("module_path", ""),
                     "docstring": r.get("text", ""),
                     "score": score,
+                    "relevance": {
+                        "semantic": score,
+                        "score": score / best if best > 0 else 0.0,
+                        "hop": 0,
+                    },
                 }
             )
         return self._attach_metadata(nodes)
@@ -916,6 +942,7 @@ class FileTreeKG(KGModule):
                 "name": r[2],
                 "qualname": r[3],
                 "source_path": r[4],
+                "module_path": r[4],
                 "docstring": r[5],
                 "score": 1.0,
                 "metadata": _decode_metadata(r[6]),
@@ -923,7 +950,9 @@ class FileTreeKG(KGModule):
             for r in rows
         ]
 
-    def pack(self, q: str, **kwargs: Any) -> SnippetPack:
+    def pack(
+        self, q: str, k: int = 8, context: int = 5, min_score: float = 0.0, **kwargs: Any
+    ) -> SnippetPack:
         """Pack metadata "snippets" for filesystem nodes.
 
         Filesystem nodes have no source body, so each snippet's ``content`` is
@@ -931,17 +960,25 @@ class FileTreeKG(KGModule):
         from the SQLite ``nodes`` table.  Both ``SnippetPack.nodes`` and
         ``SnippetPack.snippets`` are populated; consumers of either will work.
 
+        Each returned node also carries the snippet as ``snippet`` (the
+        kg_utils contract), with no line span: ``start`` and ``end`` are None.
+
         :param q: Query string.
         :param k: Number of seeds.
+        :param context: Accepted for the kg_utils contract; a metadata snippet
+            has no lines, so it has no effect.
+        :param min_score: Drop seeds whose cosine is below this, as in :meth:`query`.
         :param hop: Graph hops to expand, as in :meth:`query` (default 0).
         :param rels: Relation types to follow when expanding.
         :param max_nodes: Max nodes in pack.
         :return: SnippetPack with snippet dicts (node_id, source_path, content,
             score, kind, name, metadata).
         """
-        k: int = kwargs.get("k", 8)
+        del context  # no line span to widen
         max_nodes: int = kwargs.get("max_nodes", 15)
-        qresult = self.query(q, k=k, hop=kwargs.get("hop", 0), rels=kwargs.get("rels"))
+        qresult = self.query(
+            q, k=k, min_score=min_score, hop=kwargs.get("hop", 0), rels=kwargs.get("rels")
+        )
 
         # Scoped to the nodes this pack will actually render. This read used to
         # be `SELECT ... FROM nodes` with no WHERE, pulling every row in the
@@ -962,6 +999,7 @@ class FileTreeKG(KGModule):
                 meta_blobs[nid] = mb
 
         snippets: list[dict[str, Any]] = []
+        nodes: list[dict[str, Any]] = []
         for n in qresult.nodes[:max_nodes]:
             nid = n.get("node_id", "")
             kind = n.get("kind", "")
@@ -978,11 +1016,15 @@ class FileTreeKG(KGModule):
                 prose = metadata_prose(meta)
                 if prose:
                     lines.append(prose)
+            content = "\n".join(lines)
+            nodes.append(
+                {**n, "snippet": {"path": path, "text": content, "start": None, "end": None}}
+            )
             snippets.append(
                 {
                     "node_id": nid,
                     "source_path": path,
-                    "content": "\n".join(lines),
+                    "content": content,
                     "score": n.get("score", 0.0),
                     "kind": kind,
                     "name": n.get("name", ""),
@@ -998,7 +1040,7 @@ class FileTreeKG(KGModule):
             hop=qresult.hop,
             rels=qresult.rels,
             model="",
-            nodes=qresult.nodes[:max_nodes],
+            nodes=nodes,
             edges=qresult.edges,
             snippets=snippets,
         )

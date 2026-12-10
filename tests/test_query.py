@@ -546,3 +546,53 @@ def test_analyze_returns_markdown(kg: FileTreeKG) -> None:
     report = kg.analyze()
     assert report.startswith("#"), "analyze() must return Markdown starting with a heading"
     assert "FileTreeKG" in report or "Analysis" in report
+
+
+@pytest.mark.integration
+def test_query_and_pack_keep_the_kg_utils_contract(kg_embedded: FileTreeKG) -> None:
+    """kgrag's generic adapter reads relevance, min_score and snippets (fleet item 82 step 5)."""
+    from kg_utils.contract import check_constructor, check_methods, check_pack, check_query
+
+    assert check_constructor(FileTreeKG) == []
+    assert check_methods(FileTreeKG) == []
+    assert check_query(kg_embedded, "text file in a directory", k=4) == []
+    assert check_pack(kg_embedded, "text file in a directory", k=4) == []
+
+
+def test_lexical_fallback_hits_have_no_semantic_score(kg: FileTreeKG) -> None:
+    nodes = kg.query("file1", k=3).nodes
+    assert nodes
+    assert all(n["relevance"] == {"semantic": 0.0, "score": 1.0, "hop": 0} for n in nodes)
+    assert all(n["module_path"] == n["source_path"] for n in nodes)
+    assert kg.query("file1", k=3, min_score=0.1).nodes == []
+
+
+def test_pack_nodes_carry_a_snippet_without_lines(kg: FileTreeKG) -> None:
+    nodes = kg.pack("file1", k=3).nodes
+    assert nodes
+    for n in nodes:
+        assert n["snippet"]["start"] is None and n["snippet"]["end"] is None
+        assert n["snippet"]["text"].startswith(f"{n['kind']}: ")
+
+
+@pytest.mark.integration
+def test_query_embeds_with_the_embedder_it_is_given(
+    kg_embedded: FileTreeKG, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One caller, one model: kg-rag hands every KG the embedder it already holds."""
+    from kg_utils.contract import check_embedder
+    from kg_utils.embedder import get_embedder
+
+    shared = get_embedder()
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("FileTreeKG loaded a model of its own")
+
+    monkeypatch.setattr("kg_utils.embedder.get_embedder", refuse)
+    monkeypatch.setattr("kg_utils.pipeline.SentenceTransformerEmbedder", refuse)
+
+    def reopen(embedder):
+        return FileTreeKG(kg_embedded.repo_root, embedder=embedder)
+
+    assert check_embedder(reopen, shared, "source code file") == []
+    assert reopen(shared).query("source code file", k=3).nodes[0]["relevance"]["semantic"] > 0.0

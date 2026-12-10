@@ -353,6 +353,11 @@ kg.close()
 | `pack(q, k)`      | `ftreekg pack`                  |
 | `analyze()`       | `ftreekg analyze`               |
 
+`query()` and `pack()` also take `min_score`, which drops seeds whose
+cosine is below it, and `FileTreeKG(..., embedder=...)` takes an embedder
+the caller already holds. Neither has a CLI flag. The
+[README](../README.md#python-api) describes both.
+
 ---
 
 ## See Also

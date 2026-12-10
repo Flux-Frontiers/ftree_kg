@@ -26,7 +26,7 @@ have the same names and arguments on every fleet KG server:
 |---|---|
 | `stats()` | Node and edge counts by kind and relation, plus `total_size_bytes` and `size_by_top_dir` -- start here |
 | `query(q, k, hop, max_nodes, rels)` | Semantic search; ranked filesystem nodes and the edges among them. `hop=1` adds a matched directory's entries |
-| `pack(q, k, hop, max_nodes, rels)` | Same search, emitting per-node metadata blocks as Markdown (kind, path, size, EXIF prose) |
+| `pack(q, k, hop, max_nodes, rels)` | Same search, emitting per-node metadata blocks as Markdown (kind, path, size, EXIF prose), each under its relevance line |
 | `get_node(node_id)` | One node: kind, path, size and decoded metadata |
 | `neighbors(node_id, rels, direction, limit)` | A node's edges and the nodes at their far ends: a directory's entries (`direction="out"`), a file's parent (`"in"`) |
 | `analyze_tree()` | Render the full Markdown analysis report |

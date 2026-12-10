@@ -179,8 +179,12 @@ result = kg.query("configuration files", k=5)
 for node in result.nodes:
     print(f"{node['kind']:12} {node['qualname']}  ({node['score']:.3f})")
 
+pack = kg.pack("configuration files", k=3)
+for node in pack.nodes:
+    print(node["snippet"]["text"])      # kind, path, size, metadata prose
+
 stats = kg.stats()
-print(f"{stats['total_nodes']:,} paths, {stats['total_size_bytes']:,} bytes")
+print(f"{stats['nodes']['total']:,} paths, {stats['total_size_bytes']:,} bytes")
 
 print(kg.analyze())                     # Markdown report as a string
 kg.close()
@@ -191,6 +195,37 @@ expensive passes — useful when you want a fast structural index for
 testing, or when the embedder isn't available in CI. It is quiet by
 default; `progress=True` draws a bar for each pass, as `ftreekg build`
 does.
+
+Each node from `query()` and `pack()` carries a `relevance` dict.
+`semantic` is the cosine of the seed the node came from. `score` is that
+cosine divided by the best seed's, so the top hit reads 1.0. To drop weak
+matches, pass `min_score`: a seed whose cosine is below it is dropped,
+with the nodes reached from it.
+
+```python
+result = kg.query("configuration files", k=5, min_score=0.5)
+pack = kg.pack("configuration files", k=3, min_score=0.5)
+```
+
+A hit from the `LIKE` fallback has no cosine, so its `semantic` is 0.0
+and any `min_score` above 0 drops it. `pack()` also takes `context`, which
+the kg_utils contract passes and which has no effect here: a metadata
+block has no lines to widen, so `snippet["start"]` and `snippet["end"]`
+are `None`.
+
+To share one loaded model between several KGs, pass `embedder=`.
+`FileTreeKG` then embeds queries and builds with it and loads no model of
+its own:
+
+```python
+from kg_utils.embedder import get_embedder
+
+embedder = get_embedder()               # BAAI/bge-small-en-v1.5
+kg = FileTreeKG(repo_root="/path/to/project", embedder=embedder)
+```
+
+Without `embedder=`, `FileTreeKG` loads the default model on first use and
+keeps it.
 
 ---
 

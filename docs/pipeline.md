@@ -37,7 +37,7 @@ LAYER 4 - ORCHESTRATOR (module.py)
 
 FileTreeKG subclasses kg_utils.types.KGModule. It owns the SQLite database path (default <repo>/.filetreekg/graph.sqlite) and the sqlite-vec store path (default <repo>/.filetreekg/vectors.sqlite). The kind() method returns "filetree" (KGKind.FILETREE), classifying it as a filesystem-tree knowledge graph in the KGRAG taxonomy — distinct from "code", "doc", "diary", "memory", and "agent".
 
-Methods: build(wipe=True, embed=True, metadata=True, progress=False) for the full pipeline (progress=True draws a bar per pass; embedding runs in chunks of 4,096 texts), stats() returning a dict with total_nodes, total_edges, node_counts, edge_counts, total_size_bytes, and size_by_top_dir, query(q, k=8) returning a QueryResult of ranked nodes, pack(q, k=8, max_nodes=15) returning a SnippetPack with per-node metadata blocks, analyze() returning a Markdown report, close() to release any resources.
+Methods: build(wipe=True, embed=True, metadata=True, progress=False) for the full pipeline (progress=True draws a bar per pass; embedding runs in chunks of 4,096 texts), stats() returning a dict with kind, nodes (total, by_kind), edges (total, by_rel), total_size_bytes, and size_by_top_dir, query(q, k=8, min_score=0.0) returning a QueryResult of ranked nodes, pack(q, k=8, context=5, min_score=0.0, max_nodes=15) returning a SnippetPack with per-node metadata blocks, analyze() returning a Markdown report, close() to release any resources.
 
 LAYER 5 - SNAPSHOTS (snapshots.py)
 
@@ -57,19 +57,19 @@ Pass 2 - Size collection. The orchestrator queries all file nodes from SQLite, c
 
 Pass 2.5 - Per-format metadata extraction. For each file node, extract_metadata is called with the absolute path. Results are JSON-serialized and stored in the metadata column. The dispatcher returns immediately for files outside the supported extension set, so the pass is cheap on non-image trees. Per-file failures are silently swallowed - one bad image cannot abort the build.
 
-Pass 3 - Embedding. For every node (file, directory, symlink), the orchestrator builds a canonical text document of the form: "{kind} {basename} at {source_path}\nkeywords: {tokens}". Tokens include path components, the filename stem, the stem split on _/-/., the extension, and any metadata-projected keywords (camera_make, camera_model, year, year-month, description, gps coordinates). Texts are embedded in batches via kg_utils.embedder.get_embedder() (default model: BAAI/bge-small-en-v1.5, 384-dim) and written to sqlite-vec as a vec_meta table (id, kind, name, qualname, module_path, text) paired with a vec_nodes vec0 virtual table (embedding float[384], distance_metric=cosine). If the embedder or the vector store is unavailable, the pass prints a warning to stderr and is skipped; SQLite remains complete and queries fall back to lexical matching.
+Pass 3 - Embedding. For every node (file, directory, symlink), the orchestrator builds a canonical text document of the form: "{kind} {basename} at {source_path}\nkeywords: {tokens}". Tokens include path components, the filename stem, the stem split on _/-/., the extension, and any metadata-projected keywords (camera_make, camera_model, year, year-month, description, gps coordinates). Texts are embedded in batches by the KG's embedder (the one passed to FileTreeKG as embedder=, else the kg_utils default, BAAI/bge-small-en-v1.5, 384-dim, loaded once and kept) and written to sqlite-vec as a vec_meta table (id, kind, name, qualname, module_path, text) paired with a vec_nodes vec0 virtual table (embedding float[384], distance_metric=cosine). If the embedder or the vector store is unavailable, the pass prints a warning to stderr and is skipped; SQLite remains complete and queries fall back to lexical matching.
 
 QUERY PIPELINE
 
-Phase 1 - Semantic seeding. FileTreeKG.query(q, k) embeds the query string via the same embedder used at build time, opens the sqlite-vec store, and runs a vector search limited to the top k hits. Each hit is converted into a node dict with id, kind, name, qualname, source_path, docstring, and a score derived from the cosine distance (score = max(0, 1 - distance)).
+Phase 1 - Semantic seeding. FileTreeKG.query(q, k) embeds the query string via the same embedder used at build time, opens the sqlite-vec store, and runs a vector search limited to the top k hits. Each hit is converted into a node dict with id, kind, name, qualname, source_path, docstring, and a score derived from the cosine distance (score = max(0, 1 - distance)). Each node also carries relevance: semantic is the cosine of the seed it came from, and score is that cosine divided by the best seed's, so the top hit reads 1.0. min_score drops seeds whose cosine is below it, and the nodes reached from them.
 
-Phase 2 - Lexical fallback. When the vector store is missing, empty, or the embedder fails to load, _lexical_query runs a substring LIKE match over qualname, kind, docstring, and metadata in SQLite. This guarantees query() always returns something useful, even on a freshly-extracted tree with no embeddings.
+Phase 2 - Lexical fallback. When the vector store is missing, empty, or the embedder fails to load, _lexical_query runs a substring LIKE match over qualname, kind, docstring, and metadata in SQLite. This guarantees query() always returns something useful, even on a freshly-extracted tree with no embeddings. A fallback hit has no cosine, so its relevance.semantic is 0.0 and any min_score above 0 drops it.
 
 There is no graph expansion phase. Filesystem nodes have only one edge type (CONTAINS), which is purely structural and not semantically meaningful for hop-style retrieval. Results are returned as-is, ranked by vector score (or LIKE match order in the fallback path).
 
 PACK PIPELINE
 
-FileTreeKG.pack(q, k, max_nodes) reuses query() to obtain ranked nodes, then for each node assembles a per-node "snippet" - a metadata block of the form: kind: path, size: human-readable, docstring (filesystem stat), prose-rendered metadata (camera, taken_at, GPS, dimensions). Both SnippetPack.nodes and SnippetPack.snippets are populated; consumers of either work. There is no source-line extraction (filesystem nodes have no source body) and no overlapping-span deduplication.
+FileTreeKG.pack(q, k, context, min_score, max_nodes) reuses query() to obtain ranked nodes, then for each node assembles a per-node "snippet" - a metadata block of the form: kind: path, size: human-readable, docstring (filesystem stat), prose-rendered metadata (camera, taken_at, GPS, dimensions). Both SnippetPack.nodes and SnippetPack.snippets are populated; consumers of either work. Each node carries its block as snippet (path, text, start, end), with start and end None; context is accepted for the kg_utils contract and has no effect. There is no source-line extraction (filesystem nodes have no source body) and no overlapping-span deduplication.
 
 ANALYZE PIPELINE
 
@@ -107,7 +107,7 @@ to SQLite nodes and edges tables (Pass 1 via INSERT OR REPLACE)
 to size_bytes population by re-statting each file (Pass 2 via UPDATE executemany)
 to per-format metadata extraction via extract_metadata, JSON-serialized into the metadata column (Pass 2.5)
 to canonical embed-text construction per node (kind + basename + path components + extension + metadata keywords)
-to kg_utils.embedder.get_embedder().embed_texts() producing 384-dim vectors
+to the KG's embedder (embedder=, else kg_utils.embedder.get_embedder()) producing 384-dim vectors
 to sqlite-vec vec_meta + vec_nodes tables (Pass 3, derived and disposable)
 to FileTreeKG.query() embedding the query, vector-searching kg_nodes, ranking by cosine distance
 or to FileTreeKG._lexical_query() running substring LIKE over qualname/kind/docstring/metadata when the vector store is unavailable
@@ -141,7 +141,7 @@ KGRAG: kg-rag's FTreeKG adapter registers it as kind="filetree". Federated queri
 
 DEPENDENCIES
 
-Core (required): click 8.1.0+, kgmodule-utils[semantic,sqlite-vec,mcp] 0.29.0+, pillow 13.0.0+, rich 13.0.0+. Embedding model retrieval is brokered by kg_utils.embedder.get_embedder() (default: BAAI/bge-small-en-v1.5 from sentence-transformers).
+Core (required): click 8.1.0+, kgmodule-utils[semantic,sqlite-vec,mcp] 0.35.0+, pillow 13.0.0+, rich 13.0.0+. Without embedder=, the model comes from kg_utils.embedder.get_embedder() (default: BAAI/bge-small-en-v1.5 from sentence-transformers).
 
 No feature extras; kg-rag ships its own FTreeKG adapter. The doc-kg / pycode-kg
 CLIs are development tooling, installed via `poetry install --with kg`, not an extra.

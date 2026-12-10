@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`query()` and `pack()` keep the kg_utils contract** (kgmodule-utils
+  0.35.0, fleet item 82 step 5), so kg-rag can serve FTreeKG through its
+  generic adapter. Every node carries `relevance`: `semantic` is the cosine
+  of the seed it came from, `score` that divided by the best seed's. A
+  lexical-fallback hit has no cosine, so its `semantic` is 0.0. `query()`
+  takes `min_score`, dropping seeds below it and the nodes reached from
+  them. `pack()` takes `k`, `context` and `min_score` by name, and each
+  returned node carries its metadata snippet as `snippet`, with no line
+  span; `context` has no effect on it. The old keys (`node_id`, `score`,
+  `source_path`, `SnippetPack.snippets`) stay. The MCP `pack` tool now shows
+  each node's relevance and snippet text.
+- **`FileTreeKG` takes `embedder=`.** Given a `kg_utils.embedder.Embedder`,
+  it embeds queries and builds with it and loads no model of its own, so
+  kg-rag serves it from the model it already holds. With none, it loads
+  the default model once and keeps it; `query()` loaded it again on every
+  call.
+
+### Changed
+
+- **Requires kgmodule-utils 0.35.0**, the release with the contract checks
+  and `embedder=` on `KGModule`.
+
 ## [0.20.0] - 2026-12-09
 
 ### Removed
