@@ -25,7 +25,7 @@ FTreeKG (FileTreeKG) is a KGModule that transforms filesystem hierarchies into q
 ### Building an Index
 
 ```python
-from filetreekg import FileTreeKG
+from ftree_kg import FileTreeKG
 
 kg = FileTreeKG(repo_root="/path/to/analyze")
 kg.build(wipe=True)                 # quiet
@@ -38,17 +38,39 @@ kg.build(wipe=True, progress=True)  # a progress bar for each pass
 # Semantic search
 results = kg.query("configuration files", k=5)
 
-# Pack with context
-snippets = kg.pack("directory structure", k=3)
+# Drop seeds whose cosine is below 0.5
+results = kg.query("configuration files", k=5, min_score=0.5)
+
+# A metadata block for each matched node
+pack = kg.pack("directory structure", k=3)
+for node in pack.nodes:
+    print(node["snippet"]["text"])
 ```
+
+Each node carries `relevance`: `semantic` is the cosine of the seed it came
+from, and `score` is that cosine divided by the best seed's. `pack()` takes
+`k`, `context` and `min_score` by name; `context` has no effect, because a
+metadata block has no lines.
+
+### Sharing an Embedder
+
+To serve several KGs from one loaded model, pass `embedder=`:
+
+```python
+from kg_utils.embedder import get_embedder
+
+kg = FileTreeKG(repo_root="/path/to/analyze", embedder=get_embedder())
+```
+
+Without it, `FileTreeKG` loads the default model on first use and keeps it.
 
 ### Analysis
 
 ```python
 # Get statistics
 stats = kg.stats()
-print(f"Total nodes: {stats.node_count}")
-print(f"Total edges: {stats.edge_count}")
+print(f"Total nodes: {stats['nodes']['total']}")
+print(f"Total edges: {stats['edges']['total']}")
 
 # Full analysis report
 analysis = kg.analyze()
