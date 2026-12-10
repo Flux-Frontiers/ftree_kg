@@ -573,3 +573,26 @@ def test_pack_nodes_carry_a_snippet_without_lines(kg: FileTreeKG) -> None:
     for n in nodes:
         assert n["snippet"]["start"] is None and n["snippet"]["end"] is None
         assert n["snippet"]["text"].startswith(f"{n['kind']}: ")
+
+
+@pytest.mark.integration
+def test_query_embeds_with_the_embedder_it_is_given(
+    kg_embedded: FileTreeKG, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One caller, one model: kg-rag hands every KG the embedder it already holds."""
+    from kg_utils.contract import check_embedder
+    from kg_utils.embedder import get_embedder
+
+    shared = get_embedder()
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("FileTreeKG loaded a model of its own")
+
+    monkeypatch.setattr("kg_utils.embedder.get_embedder", refuse)
+    monkeypatch.setattr("kg_utils.pipeline.SentenceTransformerEmbedder", refuse)
+
+    def reopen(embedder):
+        return FileTreeKG(kg_embedded.repo_root, embedder=embedder)
+
+    assert check_embedder(reopen, shared, "source code file") == []
+    assert reopen(shared).query("source code file", k=3).nodes[0]["relevance"]["semantic"] > 0.0

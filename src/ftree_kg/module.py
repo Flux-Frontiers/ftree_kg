@@ -14,7 +14,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from kg_utils.pipeline import KGModule
 from kg_utils.specs import BuildStats, EdgeSpec, NodeSpec, QueryResult, SnippetPack
@@ -29,6 +29,9 @@ from ftree_kg.metadata import (
     metadata_prose,
     temporal_keys,
 )
+
+if TYPE_CHECKING:
+    from kg_utils.embedder import Embedder
 
 # Metadata columns carried alongside each vector in the sqlite-vec store.
 # ``text`` is included beyond the kg_utils default because _semantic_query
@@ -295,6 +298,8 @@ class FileTreeKG(KGModule):
         An empty set means "no restriction", which is not the same as ``None``.
     :param exclude_dirs: Directory names to skip at every depth. ``None`` (the
         default) loads ``[tool.filetreekg].exclude`` from ``pyproject.toml``.
+    :param embedder: An embedder the caller already holds; ``None`` loads the
+        default model on first use.
     """
 
     _default_dir = ".filetreekg"
@@ -307,6 +312,7 @@ class FileTreeKG(KGModule):
         config: dict[str, Any] | None = None,
         include_dirs: set[str] | None = None,
         exclude_dirs: set[str] | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         repo_root = Path(repo_root).resolve()
         db_path = Path(db_path) if db_path else repo_root / ".filetreekg" / "graph.sqlite"
@@ -314,6 +320,7 @@ class FileTreeKG(KGModule):
             repo_root=repo_root,
             db_path=db_path,
             vector_backend="sqlite-vec",
+            embedder=embedder,
         )
         if vectors_path is not None:
             self.vectors_path = Path(vectors_path)
@@ -516,9 +523,9 @@ class FileTreeKG(KGModule):
         """Embed every node into the sqlite-vec store at ``self.vectors_path``.
 
         Builds a canonical text document per node (kind, name, qualname, source
-        path, docstring, keywords derived from path components), embeds it via
-        :func:`kg_utils.embedder.get_embedder`, and upserts ``(id, kind, name,
-        qualname, module_path, text, vector)`` rows into the sqlite-vec store.
+        path, docstring, keywords derived from path components), embeds it with
+        :attr:`embedder`, and upserts ``(id, kind, name, qualname, module_path,
+        text, vector)`` rows into the sqlite-vec store.
 
         ``text`` is carried as an extra metadata column because
         :meth:`_semantic_query` surfaces it as the result's ``docstring`` — a
@@ -539,7 +546,6 @@ class FileTreeKG(KGModule):
         if self.vectors_path is None:
             return None, None
         try:
-            from kg_utils.embedder import get_embedder  # pylint: disable=import-outside-toplevel
             from kg_utils.vector_backend import (  # pylint: disable=import-outside-toplevel
                 SqliteVecBackend,
             )
@@ -562,7 +568,7 @@ class FileTreeKG(KGModule):
             return None, None
 
         try:
-            embedder = get_embedder()
+            embedder = self.embedder
         except Exception as exc:  # pylint: disable=broad-exception-caught # pragma: no cover
             import sys  # pylint: disable=import-outside-toplevel
 
@@ -831,13 +837,11 @@ class FileTreeKG(KGModule):
         if self.vectors_path is None or not Path(self.vectors_path).exists():
             return []
         try:
-            from kg_utils.embedder import get_embedder  # pylint: disable=import-outside-toplevel
             from kg_utils.vector_backend import (  # pylint: disable=import-outside-toplevel
                 SqliteVecBackend,
             )
 
-            embedder = get_embedder()
-            vec = embedder.embed_query(q)
+            vec = self.embedder.embed_query(q)
             backend = SqliteVecBackend(self.vectors_path, dim=len(vec), meta_columns=_META_COLUMNS)
             backend.open()
             try:

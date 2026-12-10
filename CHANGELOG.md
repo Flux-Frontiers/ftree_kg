@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   span; `context` has no effect on it. The old keys (`node_id`, `score`,
   `source_path`, `SnippetPack.snippets`) stay. The MCP `pack` tool now shows
   each node's relevance and snippet text.
+- **`FileTreeKG` takes `embedder=`.** Given a `kg_utils.embedder.Embedder`,
+  it embeds queries and builds with it and loads no model of its own, so
+  kg-rag serves it from the model it already holds. With none, it loads
+  the default model once and keeps it; `query()` loaded it again on every
+  call.
 
 ## [0.20.0] - 2026-12-09
 
