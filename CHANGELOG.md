@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the default model once and keeps it; `query()` loaded it again on every
   call.
 
+### Changed
+
+- **Requires kgmodule-utils 0.35.0**, the release with the contract checks
+  and `embedder=` on `KGModule`.
+
 ## [0.20.0] - 2026-12-09
 
 ### Removed
