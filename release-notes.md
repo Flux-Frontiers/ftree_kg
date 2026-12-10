@@ -1,32 +1,27 @@
-# Release Notes -- v0.19.0
+# Release Notes -- v0.20.0
 
-> Released: 2026-11-25
+> Released: 2026-12-09
 
-FTreeKG 0.19.0 makes `ftreekg build` show what it is doing. A build over a
-large tree used to print one line and then nothing for many minutes; it now
-draws a progress bar for each pass. The release also brings the Art Techno
-logo.
+FTreeKG 0.20.0 no longer ships a KGRAG adapter and no longer has an
+`adapter` extra. kg-rag federates FTreeKG through its own adapter, which
+imports this package, so the copy here was never used. FTreeKG now depends
+on kg-rag in no form.
 
 ## What changed
 
-**`ftreekg build` shows its progress.** Each pass draws a bar with elapsed
-and remaining time: Scanning, Sizing files, Reading metadata and Embedding.
-The case that prompted it was a tree over all of `~/repos`, about 471,000
-nodes, which sat silent through embedding. In Python, `FileTreeKG.build()`
-takes `progress=True` for the same bars and stays quiet by default.
+**The adapter copy is gone.** `ftree_kg.adapter` and the `adapter` extra are
+removed. A filesystem KG registered with KGRAG is served exactly as before,
+by kg-rag's own adapter.
 
-**Embedding runs in chunks.** Texts go to the embedder 4,096 at a time so the
-Embedding bar can move. The vectors are the same as before.
-
-**An Art Techno logo.** The listing: a directory listing drawn as traces,
-with the tagline EVERY FILE A NODE. The README shows the banner at the top,
-by absolute URL so PyPI shows it too.
-
-**The lock is current.** kgmodule-utils 0.32.0 and kg-rag 0.20.0.
+**Dependencies.** The lock carries filelock 4.4.2, which clears 30 Dependabot
+alerts, and kgmodule-utils 0.34.0, which keeps sentence-transformers below 6.
 
 ## Upgrading
 
-`pip install -U ftree-kg`. Existing graphs stay valid; no rebuild is needed.
+Drop `[adapter]` from any `pip install 'ftree-kg[adapter]'`; pip warns about
+an unknown extra and installs the core package. Code that imported
+`ftree_kg.adapter` should use kg-rag (`kg_rag.adapters.make_adapter`). No
+rebuild is needed.
 
 ---
 
