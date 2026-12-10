@@ -7,7 +7,7 @@ OVERVIEW
 
 FTreeKG constructs a deterministic, queryable knowledge graph from a filesystem tree. It walks a directory, classifies every entry as a file, directory, or symlink, captures filesystem stat (size, mtime, mode, symlink target) and per-format metadata (image EXIF: camera, date, GPS, dimensions), persists the result to SQLite, and embeds canonical text per node into sqlite-vec for natural-language retrieval. Structure is treated as ground truth; semantic search is an acceleration layer. Every node maps to a concrete relative path under the repository root.
 
-The system ships as: a Python library with a single FileTreeKG orchestrator, a Click-based CLI (ftreekg) with subcommands for build, query, pack, status, analyze, snapshot, and install-hooks, and a KGRAG adapter (FileTreeKGAdapter) that registers as kind="filetree" alongside PyCodeKG (kind="code") and DocKG (kind="doc").
+The system ships as: a Python library with a single FileTreeKG orchestrator, a Click-based CLI (ftreekg) with subcommands for build, query, pack, status, analyze, snapshot, and install-hooks. kg-rag federates it through its own adapter as kind="filetree", alongside PyCodeKG (kind="code") and DocKG (kind="doc").
 
 DESIGN PRINCIPLES
 
@@ -15,7 +15,7 @@ Structure is authoritative. Filesystem stat is authoritative. Per-format metadat
 
 LAYERED ARCHITECTURE
 
-The system is organized into focused modules. FileTreeKG (orchestrator, module.py) owns the build, query, pack, stats, and analyze methods. FileTreeKGExtractor (extractor.py) walks the filesystem and yields NodeSpec/EdgeSpec objects. extract_metadata (metadata.py) is the per-format dispatcher that lifts image EXIF into a normalized dict. config.py loads include/exclude directory lists from pyproject.toml. snapshots.py provides SnapshotManager for temporal metric capture, listing, diffing, and pruning. FileTreeKGAdapter (adapter.py) bridges FTreeKG into KGRAG.
+The system is organized into focused modules. FileTreeKG (orchestrator, module.py) owns the build, query, pack, stats, and analyze methods. FileTreeKGExtractor (extractor.py) walks the filesystem and yields NodeSpec/EdgeSpec objects. extract_metadata (metadata.py) is the per-format dispatcher that lifts image EXIF into a normalized dict. config.py loads include/exclude directory lists from pyproject.toml. snapshots.py provides SnapshotManager for temporal metric capture, listing, diffing, and pruning. kg-rag bridges FTreeKG into KGRAG with its own adapter.
 
 LAYER 1 - EXTRACTOR (extractor.py)
 
@@ -45,9 +45,9 @@ SnapshotManager captures, lists, loads, diffs, and prunes temporal metric snapsh
 
 prune_snapshots cleans three categories: metric-duplicates (interior snapshots whose metrics match neighbors), broken manifest entries (manifest references with missing JSON files), and orphan files (JSON files not referenced by the manifest). Oldest (baseline) and newest (latest) are always kept.
 
-LAYER 6 - KGRAG ADAPTER (adapter.py)
+LAYER 6 - KGRAG ADAPTER (in kg-rag)
 
-FileTreeKGAdapter wraps FileTreeKG so it registers cleanly with the KGRAG federated retrieval system. kind="filetree" (the dedicated KGKind.FILETREE enum value) distinguishes filesystem trees from kind="code" (PyCodeKG) and kind="doc" (DocKG). Federated queries via kgrag.query(q, kinds=["code","doc","filetree"]) reach all three knowledge graphs simultaneously.
+kg-rag's ftree adapter (kg_rag/adapters/ftree_adapter.py) wraps FileTreeKG so it registers cleanly with the KGRAG federated retrieval system. kind="filetree" (the dedicated KGKind.FILETREE enum value) distinguishes filesystem trees from kind="code" (PyCodeKG) and kind="doc" (DocKG). Federated queries via kgrag.query(q, kinds=["code","doc","filetree"]) reach all three knowledge graphs simultaneously.
 
 BUILD PIPELINE
 
@@ -115,7 +115,7 @@ to QueryResult ranked node list
 to FileTreeKG.pack() producing per-node metadata blocks (kind + path + size + docstring + prose-rendered metadata)
 or to FileTreeKG.analyze() producing a Markdown report (summary, size chart, directory tree, breakdowns)
 or to ftreekg status rendering a Rich terminal dashboard
-or to FileTreeKGAdapter exposing FTreeKG to KGRAG as kind="filetree" alongside PyCodeKG (code) and DocKG (doc)
+or to kg-rag's FTreeKG adapter exposing FTreeKG to KGRAG as kind="filetree" alongside PyCodeKG (code) and DocKG (doc)
 
 CLI ENTRY POINTS
 
@@ -137,23 +137,22 @@ CLI: ftreekg + the five script aliases above.
 
 Python API: from ftree_kg import FileTreeKG; kg = FileTreeKG(repo_root); kg.build(); kg.query(q); kg.pack(q); kg.stats(); kg.analyze().
 
-KGRAG: FileTreeKGAdapter registers as kind="filetree". Federated queries via kgrag.query(q, kinds=["code","doc","filetree"]) include FTreeKG results alongside PyCodeKG and DocKG.
+KGRAG: kg-rag's FTreeKG adapter registers it as kind="filetree". Federated queries via kgrag.query(q, kinds=["code","doc","filetree"]) include FTreeKG results alongside PyCodeKG and DocKG.
 
 DEPENDENCIES
 
 Core (required): click 8.1.0+, kgmodule-utils[semantic,sqlite-vec,mcp] 0.29.0+, pillow 13.0.0+, rich 13.0.0+. Embedding model retrieval is brokered by kg_utils.embedder.get_embedder() (default: BAAI/bge-small-en-v1.5 from sentence-transformers).
 
-Optional adapter extra: kg-rag 0.16.0+, imported by ftree_kg.adapter. (KGRAG federation
-itself does not need it — kg-rag ships its own FTreeKG adapter.) The doc-kg / pycode-kg
+No feature extras; kg-rag ships its own FTreeKG adapter. The doc-kg / pycode-kg
 CLIs are development tooling, installed via `poetry install --with kg`, not an extra.
 
 Python 3.12 to 3.13 (exclusive of 3.14).
 
 SOURCE LAYOUT
 
-src/ftree_kg/: __init__.py (re-exports FileTreeKG), module.py (FileTreeKG orchestrator, _embed_text, _ascii_tree, _fmt_size, _size_bar), extractor.py (FileTreeKGExtractor), metadata.py (extract_metadata, extract_image_metadata, metadata_keywords, metadata_prose), config.py (DEFAULT_SKIP_DIRS, load_include_dirs, load_exclude_dirs), snapshots.py (SnapshotManager, SnapshotMetrics, SnapshotDelta), adapter.py (FileTreeKGAdapter for KGRAG), cli/ (Click CLI: group.py, options.py, cmd_build.py, cmd_query.py, cmd_analyze.py, cmd_status.py, cmd_snapshot.py, cmd_hooks.py, main.py).
+src/ftree_kg/: __init__.py (re-exports FileTreeKG), module.py (FileTreeKG orchestrator, _embed_text, _ascii_tree, _fmt_size, _size_bar), extractor.py (FileTreeKGExtractor), metadata.py (extract_metadata, extract_image_metadata, metadata_keywords, metadata_prose), config.py (DEFAULT_SKIP_DIRS, load_include_dirs, load_exclude_dirs), snapshots.py (SnapshotManager, SnapshotMetrics, SnapshotDelta), cli/ (Click CLI: group.py, options.py, cmd_build.py, cmd_query.py, cmd_analyze.py, cmd_status.py, cmd_snapshot.py, cmd_hooks.py, main.py).
 
-tests/: test suite for extractor, module, metadata, config, snapshots, and adapter.
+tests/: test suite for extractor, module, metadata, config and snapshots.
 
 docs/: README.md (project overview), CHEATSHEET.md (query patterns and recipes), CLI.md (full flag reference), pipeline.md (this file - architecture and data flow), guide.md (Python API guide).
 
@@ -166,7 +165,7 @@ For a single-image architecture diagram, the canonical layout is left-to-right:
 3. Per-format metadata: a small parallel band feeding off the file branch - Pillow EXIF for images, with stubs for audio/video/PDF.
 4. SQLite (canonical store): center band labeled .filetreekg/graph.sqlite with two tables (nodes, edges). This is authoritative.
 5. sqlite-vec (derived index): adjacent to SQLite, labeled .filetreekg/vectors.sqlite, with an arrow from SQLite indicating "embedded canonical text + metadata keywords".
-6. Query path: right-side band branching into ftreekg query, ftreekg pack, ftreekg analyze, ftreekg status, and the KGRAG adapter (kind="filetree"). Snapshots are a small loop hanging off SQLite.
+6. Query path: right-side band branching into ftreekg query, ftreekg pack, ftreekg analyze, ftreekg status, and kg-rag's adapter (kind="filetree"). Snapshots are a small loop hanging off SQLite.
 7. Time axis: snapshots over commits, captured by the pre-commit hook, keyed by git tree hash.
 
 Color coding: filesystem in green, extractor in blue, metadata extractor in purple (a sub-color of blue), SQLite in orange (canonical), sqlite-vec in yellow (derived), CLI/API consumers in gray. Arrows from SQLite to sqlite-vec should be dashed (derived/disposable). Arrows into KGRAG should be a different style (federation). The whole pipeline reads left-to-right with the consumers fanning out on the right.

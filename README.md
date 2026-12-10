@@ -105,13 +105,12 @@ Rich, Pillow, and the shared `kgmodule-utils` package with its
 
 ```bash
 pip install ftree-kg                  # core runtime
-pip install 'ftree-kg[adapter]'       # add kg-rag, for ftree_kg.adapter
 poetry add ftree-kg                   # Poetry equivalent
 ```
 
-The `adapter` extra pulls `kg-rag`, which `ftree_kg.adapter` imports. Note
-that KGRAG federation does not need it: kg-rag ships its own FTreeKG adapter
-and imports this package, not the other way round.
+KGRAG federation needs nothing extra here: kg-rag ships its own FTreeKG
+adapter and imports this package, not the other way round. The `adapter`
+extra and `ftree_kg.adapter` are gone.
 
 The `kgdeps` extra was removed in 0.11.0. It pinned PyCodeKG and DocKG, which
 FTreeKG never imports — they are development tooling, and they now live in a
@@ -250,7 +249,7 @@ sqlite-vec column, every per-format metadata field — see
 ## KGRAG federation
 
 `FileTreeKG.kind()` returns `"filetree"` (the dedicated
-`KGKind.FILETREE` enum value), and `FileTreeKGAdapter` exposes the
+`KGKind.FILETREE` enum value), and kg-rag's own adapter exposes the
 module to the [KGRAG](https://github.com/Flux-Frontiers/kgrag)
 federation layer. That means a single federated query can combine
 filesystem context with code and document context from PyCodeKG and

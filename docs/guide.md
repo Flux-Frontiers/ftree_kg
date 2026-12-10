@@ -74,7 +74,6 @@ FTreeKG/
 ├── filetreekg/           # Main package
 │   ├── extractor.py      # FileTreeKGExtractor
 │   ├── module.py         # FileTreeKG KGModule
-│   ├── adapter.py        # FileTreeKGAdapter (KGRAG)
 │   └── tests/            # Test suite
 ├── docs/                 # Documentation
 ├── .claude/              # Project config
