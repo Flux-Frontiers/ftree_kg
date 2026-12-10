@@ -10,7 +10,6 @@
 # Quick install (pip)
 # -------------------
 #   pip install -e "."                  core runtime only
-#   pip install -e ".[adapter]"         + kg-rag (for ftree_kg.adapter)
 #
 # Quick install (poetry)
 # ----------------------
@@ -82,20 +81,11 @@ dependencies = [
     "rich>=13.0.0,<15.0.0",
 ]
 
-[project.optional-dependencies]
-# src/ftree_kg/adapter.py imports kg_rag at module scope. It is not exported
-# from __init__.py and nothing in the fleet imports it (kg-rag ships its own
-# kg_rag/adapters/ftree_adapter.py, which lazily imports ftree_kg instead), so
-# the dependency is optional rather than core -- declaring it core would create
-# a genuine cycle, since kg-rag already depends on ftree-kg.
-adapter = [
-    "kg-rag>=0.16.0",
-]
-
 # An `all` aggregate extra used to sit here, and it listed nothing *but* dev
 # tools — so the wheel advertised them as installable no matter where the dev
 # dependencies themselves lived, which is the defect that survived doc_kg's and
-# Metabo_kg's group migrations. Retired: `adapter` is the only feature extra.
+# Metabo_kg's group migrations. Retired. The `adapter` extra went too: kg-rag
+# ships the FTreeKG adapter, so this package has no feature extras.
 
 # ---------------------------------------------------------------------------
 # Dev tooling (Poetry group, not a PEP 621 extra)

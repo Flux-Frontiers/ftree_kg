@@ -25,7 +25,6 @@ Repo: `~/repos/ftree_kg`. Package: `ftree-kg`. Python 3.12–3.13.
 
 ```bash
 poetry add ftree-kg                  # core runtime
-poetry add "ftree-kg[adapter]"       # + kg-rag, for the KGRAG adapter
 ```
 
 Development setup in the repo itself:
@@ -35,7 +34,7 @@ poetry install --with dev            # + pytest, ruff, ty, pre-commit
 poetry install --with dev,kg         # + the dockg/pycodekg CLIs (maintainer tooling)
 ```
 
-`adapter` is the only feature extra. Dev tooling is a Poetry group, never an
+FTreeKG has no feature extras. Dev tooling is a Poetry group, never an
 extra — the fleet rule from `FLEET_STANDARDS.md`.
 
 ## Build
@@ -175,17 +174,15 @@ kg.close()
 
 ## KGRAG integration
 
-`FileTreeKGAdapter` registers as **`kind="filetree"`** (`KGKind.FILETREE`) —
+kg-rag's FTreeKG adapter registers it as **`kind="filetree"`** (`KGKind.FILETREE`) —
 distinct from `"code"` (PyCodeKG) and `"doc"` (DocKG).
 
 ```python
 kgrag.query(q, kinds=["code", "doc", "filetree"])
 ```
 
-Requires the `[adapter]` extra. `adapter.py` imports `kg_rag` at module scope
-and is deliberately *not* exported from `__init__.py` — kg-rag ships its own
-`kg_rag/adapters/ftree_adapter.py` that lazily imports `ftree_kg`, so declaring
-kg-rag a core dependency would create a genuine cycle.
+Nothing to install here: kg-rag ships `kg_rag/adapters/ftree_adapter.py`,
+which lazily imports `ftree_kg`. FTreeKG does not depend on kg-rag.
 
 ## Pre-commit hook
 

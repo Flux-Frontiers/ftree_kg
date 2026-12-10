@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **`ftree_kg.adapter` and the `adapter` extra.** kg-rag federates FTreeKG
+  through its own adapter, which nothing in the fleet replaced with this
+  one, so the copy only kept kg-rag's contract frozen at the day it was
+  written. FTreeKG no longer depends on kg-rag in any form.
+
 ## [0.19.0] - 2026-11-25
 
 ### Added

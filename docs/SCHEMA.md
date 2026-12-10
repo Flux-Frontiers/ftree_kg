@@ -261,7 +261,7 @@ other purpose-built kinds — `code` (PyCodeKG), `doc` (DocKG), `diary`,
 `memory`, `agent`, `verse`, `disulfide`, `pdbfile`, `legal`, `person` —
 rather than sharing the catch-all `meta` slot.
 
-`FileTreeKGAdapter` reports `KGKind.FILETREE` on every `CrossHit` and
+kg-rag's FTreeKG adapter reports `KGKind.FILETREE` on every `CrossHit` and
 `CrossSnippet` it returns to KGRAG, so federated queries can target
 filesystem context specifically:
 

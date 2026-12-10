@@ -394,8 +394,8 @@ photo taken on `2023:07:15` with an iPhone contains `Apple iPhone 2023
 
 ## 12. KGRAG Integration
 
-FTreeKG ships an adapter for the [KGRAG federated retrieval system](https://github.com/Flux-Frontiers/kgrag).
-It registers with `kind="filetree"` (the dedicated `KGKind.FILETREE` value), distinct
+The [KGRAG federated retrieval system](https://github.com/Flux-Frontiers/kgrag) federates
+FTreeKG through its own adapter. It registers with `kind="filetree"` (the dedicated `KGKind.FILETREE` value), distinct
 from `kind="code"` (PyCodeKG) and `kind="doc"` (DocKG).
 
 ```python
