@@ -1,6 +1,6 @@
 FTreeKG Pipeline - A Knowledge Graph for Filesystem Hierarchies
 
-Version: 0.19.0
+Version: 0.20.0
 Author: Eric G. Suchanek, PhD
 
 OVERVIEW
