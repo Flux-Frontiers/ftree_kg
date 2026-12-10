@@ -1,0 +1,134 @@
+{
+  "key": "0.21.0",
+  "branch": "release/0.21.0",
+  "timestamp": "2026-12-10T13:41:02.498215+00:00",
+  "version": "0.21.0",
+  "subject": "repo:ftree-kg",
+  "tool": "pycode-kg",
+  "tool_version": "0.30.0",
+  "tree_hash": "b148c5c6ea19f97d0a48eda236d5bbd9758a19af",
+  "metrics": {
+    "db_path": ".pycodekg/graph.sqlite",
+    "total_nodes": 1433,
+    "meaningful_nodes": 98,
+    "total_edges": 1110,
+    "node_counts": {
+      "class": 5,
+      "function": 47,
+      "method": 27,
+      "module": 19,
+      "symbol": 1335
+    },
+    "edge_counts": {
+      "ATTR_ACCESS": 327,
+      "CALLS": 504,
+      "CONTAINS": 79,
+      "IMPORTS": 164,
+      "INHERITS": 3,
+      "RESOLVES_TO": 33
+    },
+    "module_count": 19,
+    "class_count": 5,
+    "function_count": 47,
+    "method_count": 27,
+    "docstring_coverage": 0.929,
+    "snapshot_count": 5,
+    "module_node_counts": {
+      "src/ftree_kg/__init__.py": 3,
+      "src/ftree_kg/cli/__init__.py": 2,
+      "src/ftree_kg/cli/__main__.py": 1,
+      "src/ftree_kg/cli/cmd_analyze.py": 21,
+      "src/ftree_kg/cli/cmd_build.py": 29,
+      "src/ftree_kg/cli/cmd_hooks.py": 22,
+      "src/ftree_kg/cli/cmd_mcp.py": 9,
+      "src/ftree_kg/cli/cmd_query.py": 51,
+      "src/ftree_kg/cli/cmd_snapshot.py": 151,
+      "src/ftree_kg/cli/cmd_status.py": 90,
+      "src/ftree_kg/cli/group.py": 2,
+      "src/ftree_kg/cli/main.py": 1,
+      "src/ftree_kg/cli/options.py": 13,
+      "src/ftree_kg/config.py": 22,
+      "src/ftree_kg/extractor.py": 59,
+      "src/ftree_kg/mcp_server.py": 40,
+      "src/ftree_kg/metadata.py": 99,
+      "src/ftree_kg/module.py": 469,
+      "src/ftree_kg/snapshots.py": 64
+    },
+    "coverage_documented": 91,
+    "coverage_total": 98,
+    "critical_issues": 1,
+    "complexity_median": 2
+  },
+  "hotspots": [
+    {
+      "name": "cls:src/ftree_kg/module.py:FileTreeKG",
+      "callers": 6,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "m:src/ftree_kg/module.py:FileTreeKG.stats",
+      "callers": 5,
+      "callees": 1,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/module.py:_decode_metadata",
+      "callers": 4,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/config.py:load_exclude_dirs",
+      "callers": 4,
+      "callees": 1,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/config.py:load_include_dirs",
+      "callers": 4,
+      "callees": 1,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/module.py:_progress",
+      "callers": 3,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/module.py:_fmt_size",
+      "callers": 3,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/config.py:_load_dir_list",
+      "callers": 2,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "cls:src/ftree_kg/snapshots.py:SnapshotDelta",
+      "callers": 2,
+      "callees": 0,
+      "risk_level": "low"
+    },
+    {
+      "name": "fn:src/ftree_kg/module.py:_size_bar",
+      "callers": 2,
+      "callees": 0,
+      "risk_level": "low"
+    }
+  ],
+  "issues": [
+    "[INFO] 1 definitions are unused in production code but exercised by tests -- likely public API for downstream packages; not counted against the quality grade"
+  ],
+  "vs_previous": null,
+  "vs_baseline": {
+    "nodes": 474,
+    "edges": 81,
+    "coverage_delta": 0.18200000000000005,
+    "critical_issues_delta": -1
+  }
+}
