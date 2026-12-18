@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The `ftreekg` Claude Code skill moved to `plugin/skills/ftreekg/SKILL.md`.
+  `.claude/skills/ftreekg` is now a symlink to it.
+
 ### Removed
 
 - The copy of the `pycodekg-thorough-analysis` Claude Code skill in
