@@ -1,12 +1,11 @@
 # MCP Integration
 
-FTreeKG ships its own MCP server, `ftreekg mcp`, alongside a `.mcp.json`
-that also wires the **sister KG servers** (PyCodeKG and DocKG) into any
-Claude-Code-compatible AI agent working in this checkout.
+FTreeKG ships its own MCP server, `ftreekg mcp`, and a Claude Code plugin
+that starts it.
 
-This document covers three things: the FTreeKG server itself, how the
-local `.mcp.json` is laid out for FTreeKG developers, and the federated
-KGRAG alternative.
+This document covers four things: the FTreeKG server itself, the Claude
+Code plugin, how FTreeKG developers get the servers for this checkout,
+and the federated KGRAG alternative.
 
 ---
 
@@ -53,32 +52,48 @@ description is still reachable without embeddings.
 
 ---
 
+## Claude Code plugin
+
+In Claude Code, the `ftreekg` plugin replaces a `.mcp.json` entry. It
+starts the server for the open project and adds the `ftreekg` skill.
+
+1. Install the tool globally. The plugin runs it and never installs Python:
+
+   ```bash
+   uv tool install ftree-kg
+   ```
+
+2. Add the fleet marketplace and install the plugin:
+
+   ```
+   /plugin marketplace add Flux-Frontiers/KGRAG
+   /plugin install ftreekg@flux-frontiers
+   ```
+
+3. In `/plugin`, turn on auto-update for the `flux-frontiers` marketplace.
+
+Under the plugin, tools are named `mcp__plugin_ftreekg_ftreekg__<tool>` and
+the skill `ftreekg:ftreekg`. Remove any `ftreekg` entry from the project's
+`.mcp.json`, or Claude Code starts the server twice. The server refuses a
+tree with no graph at session start, so run `ftreekg build` first.
+
+To regenerate the plugin's files after changing a tool, run
+`ftreekg mcp --write-plugin plugin` from the repo root;
+`tests/test_plugin.py` fails until you do.
+
+---
+
 ## Local `.mcp.json` (this repo)
 
-The repo ships a `.mcp.json` at the project root that any per-repo MCP
-client (Claude Code, Kilo Code) reads automatically when it opens this
-checkout. It registers three read-only servers that index this very repo:
+The `.mcp.json` at the project root defines no servers. In this checkout,
+three Claude Code plugins from the `flux-frontiers` marketplace provide
+three read-only servers that index this very repo:
 
-```json
-{
-  "mcpServers": {
-    "pycodekg": {
-      "command": "poetry",
-      "args": ["run", "pycodekg", "mcp", "--repo", "/path/to/ftree_kg"],
-      "env": { "POETRY_VIRTUALENVS_IN_PROJECT": "false" }
-    },
-    "dockg": {
-      "command": "poetry",
-      "args": ["run", "dockg-mcp", "--repo", "/path/to/ftree_kg"],
-      "env": { "POETRY_VIRTUALENVS_IN_PROJECT": "false" }
-    },
-    "ftreekg": {
-      "command": "poetry",
-      "args": ["run", "ftreekg", "mcp", "--repo", "/path/to/ftree_kg"],
-      "env": { "POETRY_VIRTUALENVS_IN_PROJECT": "false" }
-    }
-  }
-}
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install pycodekg@flux-frontiers
+/plugin install dockg@flux-frontiers
+/plugin install ftreekg@flux-frontiers
 ```
 
 What that gets you, working in FTreeKG:
@@ -93,17 +108,12 @@ What that gets you, working in FTreeKG:
 - **`ftreekg`** — this repo's own filesystem graph, dogfooding the server
   described above.
 
-To activate: build the indices (`pycodekg build --repo .`,
-`dockg build --repo .`, and `ftreekg build --repo .`), then reload your MCP
-client window (`Cmd+Shift+P` → `Developer: Reload Window` in VS Code-derived
-clients). All three servers come up read-only — they query existing indices
-and never write back.
-
-> The `.mcp.json` shipped in this repo uses an absolute `--repo` path
-> tied to the maintainer's checkout. Forks and contributors should
-> rewrite the path to their own clone (or, better, switch the entries to
-> use `"args": ["run", "ftreekg", "mcp", "--repo", "."]` if their MCP
-> client launches the command from the repo root).
+To activate: install each tool globally (`uv tool install pycode-kg`,
+`uv tool install doc-kg`, and `uv tool install ftree-kg`), build the
+indices (`pycodekg build --repo .`, `dockg build --repo .`, and
+`ftreekg build --repo .`), then start a new Claude Code session. All three
+servers come up read-only: they query existing indices and never write
+back.
 
 ### Other providers
 

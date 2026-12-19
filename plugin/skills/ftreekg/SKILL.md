@@ -103,6 +103,8 @@ The first five are the canonical tools every fleet KG server shares
 start, so run `ftreekg build` first. `ftreekg-mcp` is the same command
 under its older name.
 
+See `references/tools.md` in this skill for every MCP tool and its parameters, generated from the server.
+
 > **Availability:** the MCP server ships in ftree-kg 0.13.0 and later. On 0.12.0
 > or earlier, `ftreekg-mcp` does not exist.
 

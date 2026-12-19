@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ftreekg": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/ftreekg-mcp",
+      "args": [
+        "--repo",
+        "${CLAUDE_PROJECT_DIR}"
+      ]
+    }
+  }
+}

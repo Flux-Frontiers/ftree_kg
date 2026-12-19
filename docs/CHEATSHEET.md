@@ -4,6 +4,12 @@ A practical reference for the FTreeKG CLI and Python API, with examples drawn
 from real filesystem trees. All queries below work against a live FTreeKG
 knowledge graph built with `ftreekg build`.
 
+With the Claude Code plugin, each MCP tool is named
+`mcp__plugin_ftreekg_ftreekg__<tool>`, for example
+`mcp__plugin_ftreekg_ftreekg__query`. Every tool and its parameters are
+listed in `plugin/skills/ftreekg/references/tools.md`, which is generated
+from the server.
+
 ---
 
 ## The CLI at a Glance
