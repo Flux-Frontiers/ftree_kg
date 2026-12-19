@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -49,7 +49,7 @@ _EMBED_CHUNK = 4096
 
 
 @contextmanager
-def _progress(enabled: bool, label: str, total: int | None) -> Iterator[Callable[[int], None]]:
+def _progress(enabled: bool, label: str, total: int | None) -> Generator[Callable[[int], None]]:
     """Yield an ``advance(n)`` callable that drives a progress bar when *enabled*.
 
     :param enabled: Draw a bar on the terminal; when False, ``advance`` does nothing.

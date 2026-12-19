@@ -77,6 +77,26 @@ analysis = kg.analyze()
 print(analysis)
 ```
 
+## Claude Code Plugin
+
+The `ftreekg` plugin starts the MCP server for the open project and adds
+the `ftreekg` skill. It runs the globally installed tool, so install that
+first:
+
+```bash
+uv tool install ftree-kg
+```
+
+Then, in Claude Code:
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install ftreekg@flux-frontiers
+```
+
+See [MCP.md](MCP.md#claude-code-plugin) for tool names and for
+regenerating the plugin's files.
+
 ## Integration with KGRAG
 
 FileTreeKG integrates with KGRAG for federated queries across PyCodeKG, DocKG, and other knowledge graphs:
