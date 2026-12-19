@@ -62,8 +62,7 @@ The technical reading list:
   pipelines as flowing prose, with diagram hints suitable for
   PaperBanana or any other generator.
 - **[docs/MCP.md](docs/MCP.md)** — the `ftreekg mcp` server and its
-  tools, plus how the local `.mcp.json` wires FTreeKG, PyCodeKG, and
-  DocKG into AI agents working on this repo.
+  tools, the Claude Code plugin, and the federated KGRAG alternative.
 
 ---
 
@@ -104,9 +103,12 @@ Rich, Pillow, and the shared `kgmodule-utils` package with its
 `[semantic,sqlite-vec]` extras:
 
 ```bash
-pip install ftree-kg                  # core runtime
-poetry add ftree-kg                   # Poetry equivalent
+uv tool install ftree-kg              # the ftreekg command, from any directory
 ```
+
+`ftreekg` is a tool, installed once and run against any tree; the Claude
+Code plugin runs that copy. To import FTreeKG as a library instead, use
+`pip install ftree-kg` or `poetry add ftree-kg`.
 
 KGRAG federation needs nothing extra here: kg-rag ships its own FTreeKG
 adapter and imports this package, not the other way round. The `adapter`
@@ -299,8 +301,21 @@ result = kgrag.query("how do we ship releases",
 ```
 
 For working with the repo through MCP-compatible AI agents — the
-`ftreekg mcp` server, the `.mcp.json` shipped in this checkout, and the
+`ftreekg mcp` server, the Claude Code plugin, and the
 federated KGRAG alternative — see [docs/MCP.md](docs/MCP.md).
+
+In Claude Code, install the `ftreekg` plugin instead of editing
+`.mcp.json`. It brings the server and the FTreeKG skill, and runs the
+globally installed `ftreekg` (`uv tool install ftree-kg`):
+
+```
+/plugin marketplace add Flux-Frontiers/KGRAG
+/plugin install ftreekg@flux-frontiers
+```
+
+Turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to
+get each release. Details:
+[docs/MCP.md](docs/MCP.md#claude-code-plugin).
 
 ---
 

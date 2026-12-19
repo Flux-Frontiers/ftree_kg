@@ -1,0 +1,19 @@
+{
+  "name": "ftreekg",
+  "version": "0.21.0",
+  "description": "KGModule for file tree knowledge graphs",
+  "author": {
+    "name": "Eric G. Suchanek, PhD"
+  },
+  "homepage": "https://github.com/Flux-Frontiers/ftree_kg",
+  "repository": "https://github.com/Flux-Frontiers/ftree_kg",
+  "license": "Elastic-2.0",
+  "keywords": [
+    "knowledge-graph",
+    "filesystem",
+    "sqlite-vec",
+    "sqlite",
+    "semantic-search",
+    "kgmodule"
+  ]
+}
