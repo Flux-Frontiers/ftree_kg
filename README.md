@@ -7,7 +7,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: Elastic-2.0](https://img.shields.io/badge/License-Elastic%202.0-blue.svg)](https://www.elastic.co/licensing/elastic-license)
-[![Version](https://img.shields.io/badge/version-0.21.0-blue.svg)](https://github.com/Flux-Frontiers/ftree_kg/releases)
+[![Version](https://img.shields.io/badge/version-0.22.0-blue.svg)](https://github.com/Flux-Frontiers/ftree_kg/releases)
 [![CI](https://github.com/Flux-Frontiers/ftree_kg/actions/workflows/ci.yml/badge.svg)](https://github.com/Flux-Frontiers/ftree_kg/actions/workflows/ci.yml)
 [![Poetry](https://img.shields.io/endpoint?url=https://python-poetry.org/badge/v0.json)](https://python-poetry.org/)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19742541-blue.svg)](https://doi.org/10.5281/zenodo.19742541)
@@ -100,7 +100,7 @@ for query recipes see [docs/CHEATSHEET.md](docs/CHEATSHEET.md).
 
 FTreeKG requires Python 3.12 or 3.13. The core install pulls Click,
 Rich, Pillow, and the shared `kgmodule-utils` package with its
-`[semantic,sqlite-vec]` extras:
+`[semantic,sqlite-vec,mcp]` extras:
 
 ```bash
 uv tool install ftree-kg              # the ftreekg command, from any directory
@@ -327,7 +327,7 @@ If you use FTreeKG in research or a project, please cite it:
 
 **APA**
 
-> Suchanek, E. G. (2026). *FTreeKG: Knowledge Graph for Filesystem Hierarchies* (Version 0.21.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.19742541
+> Suchanek, E. G. (2026). *FTreeKG: Knowledge Graph for Filesystem Hierarchies* (Version 0.22.0) [Software]. Flux-Frontiers. https://doi.org/10.5281/zenodo.19742541
 
 **BibTeX**
 
@@ -335,7 +335,7 @@ If you use FTreeKG in research or a project, please cite it:
 @software{suchanek_ftree_kg,
   author    = {Suchanek, Eric G.},
   title     = {{FTreeKG}: Knowledge Graph for Filesystem Hierarchies},
-  version   = {0.21.0},
+  version   = {0.22.0},
   year      = {2026},
   publisher = {Flux-Frontiers},
   url       = {https://github.com/Flux-Frontiers/ftree_kg},
