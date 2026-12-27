@@ -313,7 +313,14 @@ globally installed `ftreekg` (`uv tool install ftree-kg`):
 /plugin install ftreekg@flux-frontiers
 ```
 
-Turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to
+The same plugin installs in Codex:
+
+```bash
+codex plugin marketplace add Flux-Frontiers/KGRAG
+codex plugin add ftreekg@flux-frontiers
+```
+
+In Claude Code, turn on auto-update for the `flux-frontiers` marketplace in `/plugin` to
 get each release. Details:
 [docs/MCP.md](docs/MCP.md#claude-code-plugin).
 
