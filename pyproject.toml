@@ -77,7 +77,7 @@ dependencies = [
     # 0.29.0: the MCP server is kg_utils.mcp's ([mcp] brings mcp itself),
     # stats() is the fleet stats shape, and LanceDB is gone.
     # 0.37.0: `ftreekg mcp --write-plugin`, which generates plugin/.
-    "kgmodule-utils[semantic,sqlite-vec,mcp]>=0.37.0",
+    "kgmodule-utils[semantic,sqlite-vec,mcp]>=0.40.0",
     "pillow>=13.0.0",
     "rich>=13.0.0,<15.0.0",
 ]
