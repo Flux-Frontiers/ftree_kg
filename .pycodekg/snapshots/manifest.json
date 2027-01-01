@@ -1,6 +1,6 @@
 {
   "format": "1.0",
-  "last_update": "2026-12-19T23:14:55.701968+00:00",
+  "last_update": "2027-01-01T21:21:05.742720+00:00",
   "snapshots": [
     {
       "key": "098fda4eb0a656529747f6d5b66be56aa2777602",
@@ -469,6 +469,77 @@
         "vs_baseline": {
           "nodes": 475,
           "edges": 81,
+          "coverage_delta": 0.18200000000000005,
+          "critical_issues_delta": -1
+        }
+      }
+    },
+    {
+      "key": "0.23.0",
+      "branch": "release/0.23.0",
+      "timestamp": "2027-01-01T21:21:05.741500+00:00",
+      "version": "0.23.0",
+      "subject": "repo:ftree-kg",
+      "tool": "pycode-kg",
+      "tool_version": "0.34.1",
+      "file": "0.23.0.json",
+      "metrics": {
+        "db_path": ".pycodekg/graph.sqlite",
+        "total_nodes": 1440,
+        "meaningful_nodes": 99,
+        "total_edges": 1123,
+        "node_counts": {
+          "class": 5,
+          "function": 48,
+          "method": 27,
+          "module": 19,
+          "symbol": 1341
+        },
+        "edge_counts": {
+          "ATTR_ACCESS": 327,
+          "CALLS": 509,
+          "CONTAINS": 80,
+          "IMPORTS": 170,
+          "INHERITS": 3,
+          "RESOLVES_TO": 34
+        },
+        "module_count": 19,
+        "class_count": 5,
+        "function_count": 48,
+        "method_count": 27,
+        "docstring_coverage": 0.929,
+        "snapshot_count": 7,
+        "module_node_counts": {
+          "src/ftree_kg/__init__.py": 3,
+          "src/ftree_kg/cli/__init__.py": 2,
+          "src/ftree_kg/cli/__main__.py": 1,
+          "src/ftree_kg/cli/cmd_analyze.py": 21,
+          "src/ftree_kg/cli/cmd_build.py": 29,
+          "src/ftree_kg/cli/cmd_hooks.py": 22,
+          "src/ftree_kg/cli/cmd_mcp.py": 9,
+          "src/ftree_kg/cli/cmd_query.py": 51,
+          "src/ftree_kg/cli/cmd_snapshot.py": 151,
+          "src/ftree_kg/cli/cmd_status.py": 90,
+          "src/ftree_kg/cli/group.py": 2,
+          "src/ftree_kg/cli/main.py": 1,
+          "src/ftree_kg/cli/options.py": 17,
+          "src/ftree_kg/config.py": 22,
+          "src/ftree_kg/extractor.py": 59,
+          "src/ftree_kg/mcp_server.py": 40,
+          "src/ftree_kg/metadata.py": 99,
+          "src/ftree_kg/module.py": 469,
+          "src/ftree_kg/snapshots.py": 64
+        },
+        "coverage_documented": 92,
+        "coverage_total": 99,
+        "critical_issues": 1,
+        "complexity_median": 3
+      },
+      "deltas": {
+        "vs_previous": null,
+        "vs_baseline": {
+          "nodes": 481,
+          "edges": 94,
           "coverage_delta": 0.18200000000000005,
           "critical_issues_delta": -1
         }
