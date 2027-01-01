@@ -152,14 +152,15 @@ walks through the embed-text format end-to-end:
 [docs/SCHEMA.md#embed-text-format](docs/SCHEMA.md#embed-text-format).
 
 Querying is intentionally simple: the query string is embedded with the
-same model used at build time, sqlite-vec returns the top-`k` nodes ranked
-by cosine distance, and that's the answer. There is no graph expansion
-phase — filesystem nodes have only `CONTAINS`, which is structural and
-not semantically informative for hop-style retrieval. When the vector
-store is missing or the embedder fails to load, `query` falls back to a
-substring `LIKE` search across `qualname`, `kind`, `docstring`, and
-`metadata`, so it always returns something useful even on a freshly
-extracted tree with no embeddings.
+same model used at build time, sqlite-vec returns the top-`k` nodes
+ranked by cosine distance, and that's the answer by default. From Python
+and the MCP tools, `hop=1` also brings each match's neighbors along
+`CONTAINS` edges: a directory's entries, and the folder a match sits in.
+The `ftreekg query` command has no such option. When the vector store is
+missing or the embedder fails to load, `query` falls back to a substring
+`LIKE` search across `qualname`, `kind`, `docstring`, and `metadata`, so
+it always returns something useful even on a freshly extracted tree with
+no embeddings.
 
 The full pipeline is described in flowing prose, layer by layer, in
 [docs/pipeline.md](docs/pipeline.md), which doubles as the input format

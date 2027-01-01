@@ -103,9 +103,9 @@ With no flags and no config, all non-dotdir directories are indexed.
 ## 3. Semantic Search with `query`
 
 Returns a ranked list of filesystem nodes most relevant to your description.
-The vector index seeds the result; for filesystem nodes there is no graph
-expansion (the only edge type is `CONTAINS`, which is a structural index, not
-a semantic one).
+The command returns only the vector matches. From Python and the MCP tools,
+`hop=1` also brings each match's neighbors: a directory's entries, and the
+folder a match sits in.
 
 ### Find files by description
 
