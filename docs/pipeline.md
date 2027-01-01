@@ -65,7 +65,7 @@ Phase 1 - Semantic seeding. FileTreeKG.query(q, k) embeds the query string via t
 
 Phase 2 - Lexical fallback. When the vector store is missing, empty, or the embedder fails to load, _lexical_query runs a substring LIKE match over qualname, kind, docstring, and metadata in SQLite. This guarantees query() always returns something useful, even on a freshly-extracted tree with no embeddings. A fallback hit has no cosine, so its relevance.semantic is 0.0 and any min_score above 0 drops it.
 
-There is no graph expansion phase. Filesystem nodes have only one edge type (CONTAINS), which is purely structural and not semantically meaningful for hop-style retrieval. Results are returned as-is, ranked by vector score (or LIKE match order in the fallback path).
+Phase 3 - Optional expansion. hop defaults to 0, and results are then returned as-is, ranked by vector score (or LIKE match order in the fallback path). With hop from 1 to 5, in Python and the MCP tools, the matches are expanded breadth-first along the graph's edges (CONTAINS, both ways), so a directory brings its entries and a file brings its folder. Reached nodes follow the matches, with score 0.0 and the relevance of the match they came from. The ftreekg query command does not expand.
 
 PACK PIPELINE
 
