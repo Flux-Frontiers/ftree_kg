@@ -205,6 +205,7 @@ Rebuilds the index, captures a snapshot keyed by tree hash, stages
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `Error: No such option '--wipe'` | FTreeKG uses the opposite polarity | Drop it; use `--no-wipe` to *keep* the graph |
+| `No graph at ...` | Graph never built, or it has no nodes | `ftreekg build --repo .` |
 | Empty query results | No vector index, or stale graph | `ftreekg build --repo .` |
 | Queries return paths that no longer exist | Built with `--no-wipe` after deletions | Rebuild without `--no-wipe` |
 | MCP tools all return empty | Graph never built | `ftreekg build`, then reload the MCP client |

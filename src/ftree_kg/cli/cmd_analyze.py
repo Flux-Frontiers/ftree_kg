@@ -15,7 +15,7 @@ from pathlib import Path
 import click
 
 from ftree_kg.cli.group import cli
-from ftree_kg.cli.options import db_option, repo_option, vectors_option
+from ftree_kg.cli.options import db_option, repo_option, require_graph, vectors_option
 from ftree_kg.module import FileTreeKG
 
 
@@ -41,6 +41,7 @@ def analyze(
     """
     repo_root = Path(repo).resolve()
     db_path = Path(db) if db else repo_root / ".filetreekg" / "graph.sqlite"
+    require_graph(db_path)
     vectors_path = Path(vectors) if vectors else repo_root / ".filetreekg" / "vectors.sqlite"
 
     try:

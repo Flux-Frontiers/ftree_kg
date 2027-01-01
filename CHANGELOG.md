@@ -14,7 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires `kgmodule-utils>=0.40.0`, for the generated Codex files.
+- Requires `kgmodule-utils>=0.41.0`, for the generated Codex files (0.40.0)
+  and `graph_is_built()` (0.41.0).
+
+### Fixed
+
+- **A folder that was never built, or a graph with no nodes, is refused.**
+  `query`, `pack`, `status`, `analyze` and `snapshot save`
+  now stop with `No graph at <path>. Build it first with 'ftreekg build'.`, exit
+  with status 1 and write nothing. Before, `analyze` wrote a report for a folder
+  with no graph, and `query` and `pack` ended in a traceback.
+  An interrupted build leaves a graph with no nodes.
 
 ## [0.22.0] - 2026-12-19
 

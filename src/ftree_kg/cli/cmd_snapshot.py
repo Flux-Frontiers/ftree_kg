@@ -19,7 +19,7 @@ from pathlib import Path
 import click
 
 from ftree_kg.cli.group import cli
-from ftree_kg.cli.options import db_option, repo_option, vectors_option
+from ftree_kg.cli.options import db_option, repo_option, require_graph, vectors_option
 from ftree_kg.module import FileTreeKG
 from ftree_kg.snapshots import SnapshotDelta, SnapshotManager, delta_from_dict, metrics_from_dict
 
@@ -84,6 +84,7 @@ def save_snapshot(
     """
     repo_root = Path(repo).resolve()
     db_path = Path(db) if db else repo_root / ".filetreekg" / "graph.sqlite"
+    require_graph(db_path)
     vectors_path = Path(vectors) if vectors else repo_root / ".filetreekg" / "vectors.sqlite"
     snapshots_path = (
         Path(snapshots_dir).resolve() if snapshots_dir else repo_root / ".filetreekg" / "snapshots"

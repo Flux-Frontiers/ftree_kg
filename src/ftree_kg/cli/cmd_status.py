@@ -21,7 +21,7 @@ from rich.rule import Rule
 from rich.table import Table
 
 from ftree_kg.cli.group import cli
-from ftree_kg.cli.options import db_option, repo_option
+from ftree_kg.cli.options import db_option, repo_option, require_graph
 from ftree_kg.config import DEFAULT_SKIP_DIRS, load_exclude_dirs, load_include_dirs
 from ftree_kg.module import FileTreeKG, _fmt_size, _size_bar
 
@@ -64,12 +64,8 @@ def status(repo: str, db: str) -> None:
     """Show live node/edge counts, filesystem size, and index metadata."""
     repo_root = Path(repo).resolve()
     db_path = Path(db) if db else repo_root / ".filetreekg" / "graph.sqlite"
+    require_graph(db_path)
     vectors_path = db_path.parent / "vectors.sqlite"
-
-    if not db_path.exists():
-        _console.print(f"[red]Graph store not found:[/red] {db_path}")
-        _console.print("[dim]Run [bold]ftreekg build[/bold] to create it.[/dim]")
-        raise SystemExit(1)
 
     version = importlib.metadata.version("ftree-kg")
     db_size_mb = round(db_path.stat().st_size / 1_048_576, 3)
